@@ -6,3 +6,17 @@ vercel.json
 .env.development.local
 .sqlite3
 .png
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database
+db.sqlite3
+
+# Environments
+venv/
+.env
+
+# OS-specific
+.DS_Store

@@ -21,5 +21,22 @@ from . import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.Home, name='home'),
-    path('/api/sensordata/', views.recieve_sensor_data, name = 'sensordata'),
+    path('api/sensordata/', views.recieve_sensor_data, name='sensordata'),
+    
+    # Monitoring and Dashboard
+    path('monitoring/', views.monitoring_dashboard, name='monitoring_dashboard'),
+    path('api/monitoring/', views.get_monitoring_data, name='monitoring_data'),
+    path('api/queue-status/', views.get_queue_status, name='queue_status'),
+    path('api/cache-stats/', views.get_cache_stats, name='cache_stats'),
+    
+    # Predictions and Sensor Data
+    path('api/predictions/', views.get_predictions, name='all_predictions'),
+    path('api/predictions/<str:user_id>/', views.get_predictions, name='user_predictions'),
+    path('api/sensor-data/<str:user_id>/', views.get_sensor_data_stream, name='sensor_stream'),
+    
+    # API Metrics
+    path('api/metrics/api-calls/', views.get_api_metrics, name='api_metrics'),
+    
+    # Maintenance
+    path('api/admin/clear-queues/', views.clear_queues, name='clear_queues'),
 ]

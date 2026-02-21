@@ -53,11 +53,17 @@ INSTALLED_APPS = [
     'rest_framework',
     'esp8266project.apps.Esp8266projectConfig',
     'channels',
+    'django_celery_results',
+    'django_celery_beat',
+    'django_redis',
 ]
 
 CHANNEL_LAYERS = {
     'default': {
-        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            "hosts": [env('REDIS_URL', default='redis://127.0.0.1:6379/0')],
+        },
     },
 }
 
@@ -103,17 +109,29 @@ APPEND_SLASH = False
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    },
-    # 'default' : env.db()
-    'current_session':{
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'current_session.sqlite3',
+# Use SQLite for local development if USE_SQLITE=True
+if env.bool('USE_SQLITE', default=False):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': env('SUPABASE_DB_NAME', default='postgres'),
+            'USER': env('SUPABASE_DB_USER', default='postgres'),
+            'PASSWORD': env('SUPABASE_DB_PASSWORD', default=''),
+            'HOST': env('SUPABASE_DB_HOST', default='localhost'),
+            'PORT': env('SUPABASE_DB_PORT', default='5432'),
+        },
+        'current_session': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'current_session.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -158,3 +176,46 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Celery Configuration
+CELERY_BROKER_URL = env('REDIS_URL', default='redis://127.0.0.1:6379/0')
+CELERY_RESULT_BACKEND = env('REDIS_URL', default='redis://127.0.0.1:6379/0')
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'UTC'
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
+
+# Redis Cache Configuration
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': env('REDIS_URL', default='redis://127.0.0.1:6379/1'),
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        }
+    }
+}
+
+# Celery Beat Scheduled Tasks
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    'monitor-queue-health-every-10s': {
+        'task': 'esp8266project.celery_tasks.monitor_queue_health',
+        'schedule': 10.0,  # Every 10 seconds
+    },
+    'record-cache-stats-every-30s': {
+        'task': 'esp8266project.celery_tasks.record_cache_stats',
+        'schedule': 30.0,  # Every 30 seconds
+    },
+}
+
+# HuggingFace Configuration
+HF_API_KEY = env('HF_API_KEY', default='')
+HF_MODEL_ID = env('HF_MODEL_ID', default='gpt2')
+
+# Supabase Configuration
+SUPABASE_URL = env('SUPABASE_URL', default='')
+SUPABASE_KEY = env('SUPABASE_KEY', default='')
