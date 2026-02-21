@@ -1,28 +1,22 @@
-"""
-ASGI config for esp8266project project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.1/howto/deployment/asgi/
-"""
-
 import os
-
-from django.core.asgi import get_asgi_application
-
 import django
-from channels.routing import get_default_application
-
+from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
+
+# 1. Set the settings module
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'esp8266project.settings')
+
+# 2. Initialize Django setup FIRST
+django.setup()
+
+# 3. Import routing ONLY after django.setup()
 from esp8266project.routing import websocket_urlpatterns
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'esp8266project.settings')
-django.setup()
+# 4. Define the application
 application = ProtocolTypeRouter({
-    "http" : get_asgi_application(),
-    "websocket" : AuthMiddlewareStack(
+    "http": get_asgi_application(),
+    "websocket": AuthMiddlewareStack(
         URLRouter(
             websocket_urlpatterns
         )
